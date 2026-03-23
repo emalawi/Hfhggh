@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Emalawi19 PDF Hub</title>
+</head>
+<body>
+
+<h2>Upload PDF</h2>
+<input type="file" id="fileInput" accept="application/pdf">
+<button onclick="uploadPDF()">Upload</button>
+
+<h2>Search PDF</h2>
+<input type="text" id="searchBox" placeholder="Search PDF">
+<button onclick="searchPDF()">Search</button>
+
+<ul id="results"></ul>
+
+<!-- Supabase JS -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.28.0/dist/supabase.min.js"></script>
+
+<script>
+  // 🔥 REPLACE THESE WITH YOUR VALUES
+  const SUPABASE_URL = 'https://wmxcctztxatxdfmkqeez.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_iwPDu7OMEBdglwfQMDftbQ_v7hvCXrK';
+
+  const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // Upload PDF
+  async function uploadPDF() {
+    const file = document.getElementById('fileInput').files[0];
+    if (!file) return alert('Select a file');
+
+    // Upload to storage
+    const { data, error } = await supabase.storage
+      .from('pdfs')
+      .upload(file.name, file);
+
+    if (error) return alert('Upload failed: ' + error.message);
+
+    // Store info in database
+    const url = `https://${SUPABASE_URL}/storage/v1/object/public/pdfs/${file.name}`;
+    await supabase.from('pdfs').insert([{ name: file.name, file_url: url }]);
+
+    alert('PDF uploaded successfully!');
+  }
+
+  // Search PDFs
+  async function searchPDF() {
+    const query = document.getElementById('searchBox').value;
+    const { data, error } = await supabase
+      .from('pdfs')
+      .select('*')
+      .ilike('name', `%${query}%`);
+
+    const results = document.getElementById('results');
+    results.innerHTML = '';
+
+    if (error) return alert('Search error: ' + error.message);
+    if (data.length === 0) results.innerHTML = '<li>No results</li>';
+
+    data.forEach(pdf => {
+      const li = document.createElement('li');
+      li.innerHTML = `<a href="${pdf.file_url}" target="_blank">${pdf.name}</a>`;
+      results.appendChild(li);
+    });
+  }
+</script>
+
+</body>
+</html>
